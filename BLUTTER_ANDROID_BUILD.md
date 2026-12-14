@@ -163,6 +163,8 @@ python3 build_jnilibs_bionic.py
 
 3.3.4 已纳入 GitHub Actions 的 NDK 构建验证。CI 负责生成 Dart VM 静态库、Blutter ARM64 PIE、JNI 依赖和 APK；真实 Flutter AOT 样本尚未验收前，不将其标为完整支持。执行方式见 [CI_BUILD_AND_RELEASE.md](CI_BUILD_AND_RELEASE.md)。
 
+**兼容宏核对：** Dart 3.3.4 的 `runtime/vm/thread.h` 没有 `Thread::empty_type_arguments_offset()`，但其 `runtime/vm/object_store.h` 包含 `build_generic_method_extractor_code)`。因此 `find_compat_macro()` 不会定义 `NO_METHOD_EXTRACTOR_STUB`，`CodeAnalyzer_arm64.cpp` 会选用 Object Pool 分支；不能仅凭 Thread API 缺失就认定 3.3.4 会在此处编译失败，也不应把该 API 与 `NO_METHOD_EXTRACTOR_STUB` 混为一谈。最终以本工作流的实际编译结果和真实 AOT 样本测试为准。
+
 ### 不兼容 ❌
 
 | 版本 | 原因 |

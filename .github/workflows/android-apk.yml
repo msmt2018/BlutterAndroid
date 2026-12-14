@@ -12,6 +12,7 @@ on:
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle/**"
+      - "gradle.properties"
       - ".github/workflows/android-apk.yml"
       - "README.md"
       - "BLUTTER_ANDROID_BUILD.md"

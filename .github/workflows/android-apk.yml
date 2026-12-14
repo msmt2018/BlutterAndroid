@@ -27,9 +27,9 @@ on:
   workflow_dispatch:
     inputs:
       dart_versions:
-        description: "Comma/space-separated Dart VM versions to build (default: 3.3.4)"
+        description: "All 77 requested versions by default; comma/space-separated versions may be supplied"
         required: false
-        default: "3.3.4"
+        default: "2.14.1,2.14.2,2.14.4,2.15.0,2.15.1,2.16.0,2.16.1,2.16.2,2.17.0,2.17.1,2.17.3,2.18.0,2.18.1,2.18.2,2.18.3,2.18.4,2.18.5,2.18.6,2.19.6,3.4.0,3.4.1,3.4.2,3.4.3,3.4.4,3.5.0,3.5.1,3.5.2,3.5.3,3.5.4,3.6.0,3.6.1,3.6.2,3.7.0,3.7.1,3.7.2,3.7.3,3.8.0,3.8.1,3.8.2,3.8.3,3.9.0,3.9.1,3.9.2,3.9.3,3.9.4,3.10.0,3.10.1,3.10.2,3.10.3,3.10.4,3.10.5,3.10.6,3.10.7,3.10.8,3.10.9,3.11.0,3.11.1,3.11.2,3.11.3,3.11.4,3.11.5,3.11.6,3.12.0,3.12.1,3.12.2,3.13.0,3.13.1,3.13.2,3.13.3,3.13.4,3.13.5,3.13.6,3.13.7,3.14.0,3.14.1,3.14.2,3.14.3"
         type: string
 
 permissions:
@@ -181,7 +181,14 @@ jobs:
             safe_version="${version//./_}"
             test -s "$JNI_DIR/libblutter_${safe_version}.so"
           done < "$RUNNER_TEMP/dart-versions.txt"
-          echo "JNI runtime file count: $(find "$JNI_DIR" -maxdepth 1 -type f -name '*.so' | wc -l)"
+          expected_count="$(wc -l < "$RUNNER_TEMP/dart-versions.txt")"
+          expected_total=$((expected_count + 5))
+          actual_total="$(find "$JNI_DIR" -maxdepth 1 -type f -name '*.so' | wc -l)"
+          if [[ "$actual_total" -ne "$expected_total" ]]; then
+            echo "JNI .so count mismatch: expected $expected_total (versions=$expected_count + 5 shared), got $actual_total" >&2
+            exit 1
+          fi
+          echo "JNI runtime file count verified: $actual_total ($expected_count Blutter binaries + 5 shared libraries)"
 
       - name: Verify Android ELF outputs
         shell: bash

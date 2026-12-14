@@ -129,7 +129,7 @@ python3 build_jnilibs_bionic.py
 
 ## 五、版本支持状态
 
-### 已编译 ✅（共 77 个）
+### 已编译版本清单（历史版本；3.3.4 另行构建验收）
 
 每个版本一个独立 binary（~2.3–2.7MB，strip 后），共享依赖库全版本共用。
 其中 **2.14.x 为 no-analysis 版本**（下称 †），仅 dump 对象池、不做反汇编分析。
@@ -158,6 +158,10 @@ python3 build_jnilibs_bionic.py
 ```
 
 † = no-analysis 版本（2.14.x 只有 `InitStaticField` 存根，不支持反汇编分析）
+
+### Dart 3.3.4（补充适配中）
+
+3.3.4 已纳入 GitHub Actions 的 NDK 构建验证。CI 负责生成 Dart VM 静态库、Blutter ARM64 PIE、JNI 依赖和 APK；真实 Flutter AOT 样本尚未验收前，不将其标为完整支持。执行方式见 [CI_BUILD_AND_RELEASE.md](CI_BUILD_AND_RELEASE.md)。
 
 ### 不兼容 ❌
 
@@ -398,7 +402,15 @@ jniLibs/arm64-v8a/ 共 75 个文件 ≈ 225MB（按 70 个版本推算）
 
 ---
 
-## 六、Windows 注意事项
+## 六、CI 构建与 APK 上传
+
+GitHub Actions 工作流位于 `.github/workflows/android-apk.yml`。默认构建 Dart 3.3.4，可手动传入逗号或空格分隔的多个版本。流程为：准备 NDK/JDK/Python → 解包 ICU/Capstone → 构建共享依赖 → sparse checkout Dart SDK → 编译 Dart VM → 编译 Blutter → 汇总 JNI → 检查 ELF → 构建 debug APK → 上传 APK/JNI ZIP/SHA-256 artifact。
+
+CI 默认只构建输入的版本，不会自动构建文档中的全部历史版本。`build_jnilibs_bionic.py` 会清理 JNI 目标目录中的旧 `.so`，所以在干净 CI runner 上从本次 `bin/bionic/` 生成是安全的；本地已有多版本 JNI 目录时，执行前必须确保 `bin/bionic/` 包含所有希望保留的版本。
+
+详细配置与输出说明见 [CI_BUILD_AND_RELEASE.md](CI_BUILD_AND_RELEASE.md)。
+
+## 七、Windows 注意事项
 
 1. **NDK 自动切换**：Windows 上用 `toolchains/llvm/prebuilt/windows-x86_64`，
    clang 包装器为 `aarch64-linux-android24-clang.cmd`、`llvm-strip.exe`。

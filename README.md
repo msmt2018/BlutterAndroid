@@ -1,7 +1,7 @@
 # BlutterAndroid — App 内集成 Blutter 的 Flutter 逆向工程工具
 
 一个 Android App：在设备本地对 Flutter 应用的 `libapp.so` 做逆向分析
-（反汇编 + 对象池 dump + Frida 脚本生成），支持 **Dart 2.14 ~ 3.14.3** 共 77 个版本。中间部分版本不支持，详细可以看**支持版本**一节。
+（反汇编 + 对象池 dump + Frida 脚本生成），支持 Dart 2.14+ 的多个版本；Dart 3.3.4 正在补充构建与验证。各版本的实际可用状态见**支持版本**一节。
 
 > 核心逆向引擎是 [blutter](https://github.com/worawit/blutter)。
 > 本项目将其**交叉编译为 Android bionic 版 PIE 可执行文件**，以 `jniLibs` 形式集成进 App，
@@ -40,6 +40,11 @@ BlutterAndroid/
 
 ## 构建
 
+[![Android APK](https://github.com/msmt2018/BlutterAndroid/actions/workflows/android-apk.yml/badge.svg)](https://github.com/msmt2018/BlutterAndroid/actions/workflows/android-apk.yml)
+
+GitHub Actions 默认构建 Dart 3.3.4 对应运行库和 debug APK，并上传 APK、JNI runtime ZIP 与 SHA-256 清单。可在 Actions 手动输入多个 Dart 版本。详细流程见 [CI_BUILD_AND_RELEASE.md](CI_BUILD_AND_RELEASE.md)。
+
+
 > 普通使用**无需构建**（见上文「安装即用」）；本节面向需要自行编译二进制或扩展新 Dart 版本的用户。
 
 编译环境、依赖、脚本与平台注意事项见 **[BLUTTER_ANDROID_BUILD.md](BLUTTER_ANDROID_BUILD.md)**。
@@ -67,8 +72,9 @@ App 侧集成（SAF 输出目录、`execve` 调用）见 **[BLUTTER_INTEGRATION.
 | 2.15.0 / 2.15.1 | ✅ | |
 | 2.16.0 ~ 2.18.6 | ✅ | |
 | 2.19.6 | ✅ | |
+| 3.3.4 | 🧪 | 正在补充 NDK 构建与样本验收；CI 构建通过不等于运行时验证完成 |
 | 3.4.0 ~ 3.14.3 | ✅ | 含 3.13 移植、3.13.5~3.13.7 / 3.14.x 适配（Dart 3.14 / Flutter 3.50.0~3.50.3） |
-| 3.0.x ~ 3.3.x | ❌ | 见文档「不兼容」 |
+| 3.0.x ~ 3.3.3 | ❌ | 见文档「不兼容」；3.3.4 单独适配中 |
 | 2.13.x 及更早 | ❌ | Dart <2.14 无指针压缩，结构性不兼容 |
 
 ## 预编译二进制

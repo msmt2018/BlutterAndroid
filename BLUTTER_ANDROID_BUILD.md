@@ -170,7 +170,7 @@ python3 build_jnilibs_bionic.py
 | 3.0.0~3.0.7 | `UntaggedTypeParameter::owner()` 不存在（Dart 3.1+ 才加入） |
 | 3.1.0~3.1.5 | `Thread::empty_type_arguments_offset()` 不存在 |
 | 3.2.0~3.2.6 | 同上 |
-| 3.3.0~3.3.4 | 同上，原版 Blutter 同样不支持 |
+| 3.3.0~3.3.3 | 旧版本兼容性问题，未纳入本次适配 |
 | 2.0~2.13 | Dart < 2.14 **无指针压缩**（compressed pointers），与 blutter 内存模型结构性冲突（见下节） |
 
 ### 2.13.x 及更早（不可行 ❌）

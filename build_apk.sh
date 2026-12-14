@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Portable BlutterAndroid APK build entrypoint.
-# Usage: ./build_apk.sh [assembleDebug|assembleRelease]
+# Usage: bash ./build_apk.sh [assembleDebug|assembleRelease]
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,7 +11,7 @@ case "$TASK" in
   assembleDebug|assembleRelease) ;;
   *)
     echo "Unsupported Gradle task: $TASK" >&2
-    echo "Usage: $0 [assembleDebug|assembleRelease]" >&2
+    echo "Usage: bash $0 [assembleDebug|assembleRelease]" >&2
     exit 2
     ;;
 esac

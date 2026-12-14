@@ -77,11 +77,16 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          sdkmanager --install \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
+          sdkmanager --channel=3 --install \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
             "ndk;${NDK_VERSION}" \
             "cmake;3.22.1"
+          # SDK Manager publishes API 37.0 as android-37.0, while AGP resolves
+          # compileSdk 37 using the legacy android-37 directory name.
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "NDK=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"

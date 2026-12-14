@@ -1,12 +1,12 @@
 # BlutterAndroid Blutter 集成方案复盘
 
 > **当前正式方案**：方案⑪ —— 内置 jniLibs bionic 动态版（NDK 交叉编译，Android linker64 原生加载）。
-> 47 个版本、SAF 输出目录一次性授权永久有效，真机（KKG-AN00/Android 10）已验证全流程：选择输入 →
+> 历史验证覆盖多版本、SAF 输出目录一次性授权永久有效，真机（KKG-AN00/Android 10）已验证全流程：选择输入 →
 > 检测 Dart 版本 → 运行分析 → 打包导出 zip。历史方案①-⑩ 见下文复盘。
 
 ## 目标
 
-在 Android App 中以非 root 权限运行 blutter（glibc ELF 二进制），分析 Flutter 应用的 `libapp.so`。
+在 Android App 中以非 root 权限运行 Blutter（Android Bionic/NDK 构建的 ARM64 PIE executable），分析 Flutter 应用的 `libapp.so`。
 
 ## 核心约束
 

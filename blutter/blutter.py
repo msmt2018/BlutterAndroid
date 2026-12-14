@@ -79,6 +79,13 @@ def extract_libs_from_apk(apk_file: str, out_dir: str):
 
 def find_compat_macro(dart_version: str, no_analysis: bool):
     macros = []
+    # Dart 3.13 moved the VM snapshot into the runtime and removed the
+    # vm_snapshot_data / vm_snapshot_instructions fields from
+    # Dart_InitializeParams. Earlier versions (including 3.3.4) still require
+    # these pointers to be passed by the embedder.
+    version_parts = tuple(int(x) for x in dart_version.split('.')[:2])
+    if version_parts >= (3, 13):
+        macros.append('-DDART_VM_SNAPSHOT_IN_RUNTIME=1')
     include_path = os.path.join(PKG_INC_DIR, f'dartvm{dart_version}')
     vm_path = os.path.join(include_path, 'vm')
     with open(os.path.join(vm_path, 'class_id.h'), 'rb') as f:

@@ -50,7 +50,7 @@ file libblutter.so → ELF 64-bit LSB pie executable, interpreter /system/bin/li
 外部版本**去掉所有版本后缀**。这意味着：
 - `libcapstone.so` → PackageManager 提取 ✅
 - `libicuuc.so` → PackageManager 提取 ✅
-- `libc.so` / `libm.so` → PackageManager 提取 ✅（Bionic 原生库，无需打包）
+- `libc.so` / `libm.so` → 由 Android Bionic 系统 linker 从系统分区解析；**不应复制进 `jniLibs`**。应用只打包非系统依赖（Capstone、ICU、`libc++_shared.so`）。
 
 ### 4. ICU 版本：78（不是 70）
 

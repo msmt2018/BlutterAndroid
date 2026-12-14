@@ -19,7 +19,6 @@ on:
     paths:
       - "app/**"
       - "blutter/**"
-      - "build_apk.sh"
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle/**"

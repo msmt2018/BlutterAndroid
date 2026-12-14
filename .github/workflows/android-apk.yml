@@ -8,7 +8,6 @@ on:
     paths:
       - "app/**"
       - "blutter/**"
-      - "build_apk.sh"
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle/**"
@@ -60,6 +59,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -197,8 +199,7 @@ jobs:
           done < "$RUNNER_TEMP/dart-versions.txt"
 
       - name: Build debug APK
-        shell: bash
-        run: bash ./build_apk.sh assembleDebug
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Package APK and JNI runtime
         run: |

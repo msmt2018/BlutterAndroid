@@ -19,7 +19,7 @@
 - Python 3.11；
 - Android SDK Platform 37.0、Build Tools 36.0.0；
 - Android NDK r27c（27.2.12479018）；
-- Android Gradle Plugin 9.1.1 与 Gradle 9.3.1（满足 API 37.0 的最低工具链要求）；
+- Android Gradle Plugin 9.1.1、Gradle 9.3.1、Kotlin Gradle Plugin 2.4.20（满足 API 37.0 的工具链兼容要求）；
 - CMake、Ninja、GNU make/autotools；
 - ICU 70.1 与 Capstone 4.0.2 源码归档使用仓库内的原始归档。
 

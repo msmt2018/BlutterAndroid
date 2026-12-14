@@ -14,10 +14,6 @@ on:
       - "gradle/**"
       - "gradle.properties"
       - ".github/workflows/android-apk.yml"
-      - "README.md"
-      - "BLUTTER_ANDROID_BUILD.md"
-      - "BLUTTER_INTEGRATION.md"
-      - "EXTERNAL_SO_ANALYSIS.md"
   pull_request:
     branches:
       - main
@@ -28,11 +24,8 @@ on:
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle/**"
+      - "gradle.properties"
       - ".github/workflows/android-apk.yml"
-      - "README.md"
-      - "BLUTTER_ANDROID_BUILD.md"
-      - "BLUTTER_INTEGRATION.md"
-      - "EXTERNAL_SO_ANALYSIS.md"
   workflow_dispatch:
     inputs:
       dart_versions:

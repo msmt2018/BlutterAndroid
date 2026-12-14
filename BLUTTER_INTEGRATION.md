@@ -392,3 +392,17 @@ jniLibs/arm64-v8a/
 | ⑩ glibc 动态 | ~3MB | 191MB |
 | **⑪ bionic 动态（当前）** | **~2.6MB** | **47 版本 52 文件 167MB** |
 
+
+
+## CI 构建与运行库分发
+
+当前仓库通过 `.github/workflows/android-apk.yml` 执行 ARM64 runtime 与 APK 构建。工作流默认只构建 Dart VM 3.3.4，并把 debug APK、对应的 `jniLibs/arm64-v8a` 运行库包及 SHA-256 清单上传为 Actions artifact。
+
+重要区别：
+
+- APK 的 Blutter runtime 文件是 PIE executable，虽然扩展名为 `.so`，App 侧仍通过 `execve` 执行，不应改成 `System.loadLibrary()`。
+- `libcapstone.so`、ICU 三个共享库和 `libc++_shared.so` 必须与该版本 binary 一起进入 `nativeLibraryDir`。
+- CI 默认单版本包只保证该次输入的 Dart 版本可用；要提供历史全部版本，手动触发工作流并传入完整版本列表。
+- Actions artifact 是临时构建产物，不等同于 GitHub Release。正式发布应在真机样本验证、签名与许可审查后单独进行。
+
+详细步骤见 `CI_BUILD_AND_RELEASE.md`。

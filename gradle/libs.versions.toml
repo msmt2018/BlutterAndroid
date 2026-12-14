@@ -1,5 +1,5 @@
 [versions]
-agp = "8.13.2"
+agp = "9.1.1"
 coreKtx = "1.17.0" #支持5.0的最高版本
 junit = "4.13.2"
 junitVersion = "1.3.0"

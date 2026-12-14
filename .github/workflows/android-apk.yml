@@ -197,7 +197,8 @@ jobs:
           done < "$RUNNER_TEMP/dart-versions.txt"
 
       - name: Build debug APK
-        run: ./build_apk.sh assembleDebug
+        shell: bash
+        run: bash ./build_apk.sh assembleDebug
 
       - name: Package APK and JNI runtime
         run: |

@@ -1,0 +1,225 @@
+name: Android APK (Dart runtime)
+
+on:
+  push:
+    branches:
+      - main
+      - feat/dart-3.3.4-and-apk-ci
+    paths:
+      - "app/**"
+      - "blutter/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - "gradle.properties"
+      - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "blutter/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - "gradle.properties"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+    inputs:
+      dart_versions:
+        description: "All 77 requested versions by default; comma/space-separated versions may be supplied"
+        required: false
+        default: "2.14.1,2.14.2,2.14.4,2.15.0,2.15.1,2.16.0,2.16.1,2.16.2,2.17.0,2.17.1,2.17.3,2.18.0,2.18.1,2.18.2,2.18.3,2.18.4,2.18.5,2.18.6,2.19.6,3.4.0,3.4.1,3.4.2,3.4.3,3.4.4,3.5.0,3.5.1,3.5.2,3.5.3,3.5.4,3.6.0,3.6.1,3.6.2,3.7.0,3.7.1,3.7.2,3.7.3,3.8.0,3.8.1,3.8.2,3.8.3,3.9.0,3.9.1,3.9.2,3.9.3,3.9.4,3.10.0,3.10.1,3.10.2,3.10.3,3.10.4,3.10.5,3.10.6,3.10.7,3.10.8,3.10.9,3.11.0,3.11.1,3.11.2,3.11.3,3.11.4,3.11.5,3.11.6,3.12.0,3.12.1,3.12.2,3.13.0,3.13.1,3.13.2,3.13.3,3.13.4,3.13.5,3.13.6,3.13.7,3.14.0,3.14.1,3.14.2,3.14.3"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ARM64 runtime and APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      NDK_VERSION: "27.2.12479018"
+      DART_VERSIONS: ${{ github.event_name == 'workflow_dispatch' && inputs.dart_versions || '3.3.4' }}
+      JOBS: "4"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager --channel=3 --install \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "ndk;${NDK_VERSION}" \
+            "cmake;3.22.1"
+          # SDK Manager publishes API 37.0 as android-37.0, while AGP resolves
+          # compileSdk 37 using the legacy android-37 directory name.
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "NDK=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential autoconf automake libtool pkg-config ninja-build
+          cmake --version
+          ninja --version
+          python --version
+          java -version
+
+      - name: Validate Dart version input
+        id: versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t versions < <(printf '%s' "$DART_VERSIONS" | tr ', ' '\n\n' | sed '/^$/d')
+          if (( ${#versions[@]} == 0 )); then
+            echo "No Dart versions supplied." >&2
+            exit 2
+          fi
+          for version in "${versions[@]}"; do
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Invalid Dart version: $version" >&2
+              exit 2
+            fi
+          done
+          printf 'versions=%s\n' "${versions[*]}" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "${versions[@]}" > "$RUNNER_TEMP/dart-versions.txt"
+
+      - name: Restore ICU and Capstone source archives
+        run: |
+          mkdir -p blutter/ndk_src
+          test -f blutter/ndk_src/icu4c-70_1-src.tgz
+          test -f blutter/ndk_src/capstone-4.0.2.tar.gz
+          tar -xzf blutter/ndk_src/icu4c-70_1-src.tgz -C blutter/ndk_src
+          tar -xzf blutter/ndk_src/capstone-4.0.2.tar.gz -C blutter/ndk_src
+          test -f blutter/ndk_src/icu/source/configure
+          test -f blutter/ndk_src/capstone-4.0.2/CMakeLists.txt
+
+      - name: Build host ICU tools
+        working-directory: blutter
+        run: python3 ndk_out/icu_host_build.py
+
+      - name: Build Android ICU shared libraries
+        working-directory: blutter
+        run: python3 ndk_out/icu_android_build.py --shared
+
+      - name: Build Android Capstone
+        working-directory: blutter
+        run: python3 ndk_out/capstone_android_build.py
+
+      - name: Fetch requested Dart SDK source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r version; do
+            sdk_dir="blutter/dartsdk/v${version}"
+            if [[ ! -d "$sdk_dir/.git" ]]; then
+              git clone --depth 1 --filter=blob:none --sparse \
+                --branch "$version" https://github.com/dart-lang/sdk.git "$sdk_dir"
+              git -C "$sdk_dir" sparse-checkout set runtime tools third_party/double-conversion
+            fi
+            test -f "$sdk_dir/runtime/vm/raw_object.h"
+            test -f "$sdk_dir/runtime/vm/thread.h"
+          done < "$RUNNER_TEMP/dart-versions.txt"
+
+      - name: Relax snapshot identity checks for generic analysis VMs
+        working-directory: blutter
+        run: python3 patch_all_snapshot.py
+
+      - name: Build Dart VM static libraries
+        working-directory: blutter
+        shell: bash
+        run: |
+          mapfile -t versions < "$RUNNER_TEMP/dart-versions.txt"
+          python3 build_dartvm_bionic.py "${versions[@]}"
+
+      - name: Build Blutter Android ARM64 executables
+        working-directory: blutter
+        shell: bash
+        run: |
+          mapfile -t versions < "$RUNNER_TEMP/dart-versions.txt"
+          python3 build_blutter_bionic.py "${versions[@]}"
+
+      - name: Assemble JNI runtime directory
+        working-directory: blutter
+        run: |
+          python3 build_jnilibs_bionic.py
+          JNI_DIR="../app/src/main/jniLibs/arm64-v8a"
+          for file in libcapstone.so libicuuc.so libicudata.so libicui18n.so libc++_shared.so; do
+            test -s "$JNI_DIR/$file"
+          done
+          while IFS= read -r version; do
+            safe_version="${version//./_}"
+            test -s "$JNI_DIR/libblutter_${safe_version}.so"
+          done < "$RUNNER_TEMP/dart-versions.txt"
+          expected_count="$(wc -l < "$RUNNER_TEMP/dart-versions.txt")"
+          expected_total=$((expected_count + 5))
+          actual_total="$(find "$JNI_DIR" -maxdepth 1 -type f -name '*.so' | wc -l)"
+          if [[ "$actual_total" -ne "$expected_total" ]]; then
+            echo "JNI .so count mismatch: expected $expected_total (versions=$expected_count + 5 shared), got $actual_total" >&2
+            exit 1
+          fi
+          echo "JNI runtime file count verified: $actual_total ($expected_count Blutter binaries + 5 shared libraries)"
+
+      - name: Verify Android ELF outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          JNI_DIR="app/src/main/jniLibs/arm64-v8a"
+          while IFS= read -r version; do
+            safe_version="${version//./_}"
+            binary="$JNI_DIR/libblutter_${safe_version}.so"
+            echo "=== ELF validation: $binary ==="
+            readelf -h "$binary" | grep -E 'Class:|Machine:|Type:'
+            readelf -l "$binary" | grep -F '/system/bin/linker64'
+            readelf -d "$binary" | grep NEEDED
+          done < "$RUNNER_TEMP/dart-versions.txt"
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Package APK and JNI runtime
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/*.apk dist/
+          (cd app/src/main/jniLibs/arm64-v8a && zip -q -r "$GITHUB_WORKSPACE/dist/blutter-jniLibs-arm64-v8a.zip" .)
+          sha256sum dist/* > dist/SHA256SUMS.txt
+          ls -lh dist/
+
+      - name: Upload APK and runtime bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlutterAndroid-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

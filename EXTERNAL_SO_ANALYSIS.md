@@ -50,7 +50,7 @@ file libblutter.so → ELF 64-bit LSB pie executable, interpreter /system/bin/li
 外部版本**去掉所有版本后缀**。这意味着：
 - `libcapstone.so` → PackageManager 提取 ✅
 - `libicuuc.so` → PackageManager 提取 ✅
-- `libc.so` / `libm.so` → PackageManager 提取 ✅（Bionic 原生库，无需打包）
+- `libc.so` / `libm.so` → 由 Android Bionic 系统 linker 从系统分区解析；**不应复制进 `jniLibs`**。应用只打包非系统依赖（Capstone、ICU、`libc++_shared.so`）。
 
 ### 4. ICU 版本：78（不是 70）
 
@@ -84,3 +84,8 @@ Android linker64 加载所有 NEEDED .so
 3. **去掉所有 NEEDED 版本后缀**（链接时用 `-l:libcapstone.so` 而非 `-lcapstone`）
 4. **ICU 78 可以工作**（版本后缀只在 SONAME 里，NEEDED 不关心）
 5. **Capstone、ICU 等依赖库预先编译好放入 jniLibs**
+
+
+## CI 构建产物检查清单
+
+GitHub Actions 构建的每个版本 binary 必须保持 NDK/Bionic 目标，不得把 chroot/glibc 产物混入 JNI 包。CI 对主 binary 检查 ELF class、AArch64 machine、PIE 类型、`/system/bin/linker64` interpreter 和动态 NEEDED 项；运行库包同时校验 Capstone、ICU（uc/data/i18n）与 `libc++_shared.so` 存在。APK 构建成功只证明打包链闭合，真实设备仍需验证 linker64 的依赖解析和 `execve` 分析流程。

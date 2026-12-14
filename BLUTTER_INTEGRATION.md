@@ -1,12 +1,12 @@
 # BlutterAndroid Blutter 集成方案复盘
 
 > **当前正式方案**：方案⑪ —— 内置 jniLibs bionic 动态版（NDK 交叉编译，Android linker64 原生加载）。
-> 47 个版本、SAF 输出目录一次性授权永久有效，真机（KKG-AN00/Android 10）已验证全流程：选择输入 →
+> 历史验证覆盖多版本、SAF 输出目录一次性授权永久有效，真机（KKG-AN00/Android 10）已验证全流程：选择输入 →
 > 检测 Dart 版本 → 运行分析 → 打包导出 zip。历史方案①-⑩ 见下文复盘。
 
 ## 目标
 
-在 Android App 中以非 root 权限运行 blutter（glibc ELF 二进制），分析 Flutter 应用的 `libapp.so`。
+在 Android App 中以非 root 权限运行 Blutter（Android Bionic/NDK 构建的 ARM64 PIE executable），分析 Flutter 应用的 `libapp.so`。
 
 ## 核心约束
 
@@ -392,3 +392,17 @@ jniLibs/arm64-v8a/
 | ⑩ glibc 动态 | ~3MB | 191MB |
 | **⑪ bionic 动态（当前）** | **~2.6MB** | **47 版本 52 文件 167MB** |
 
+
+
+## CI 构建与运行库分发
+
+当前仓库通过 `.github/workflows/android-apk.yml` 执行 ARM64 runtime 与 APK 构建。工作流默认只构建 Dart VM 3.3.4，并把 debug APK、对应的 `jniLibs/arm64-v8a` 运行库包及 SHA-256 清单上传为 Actions artifact。
+
+重要区别：
+
+- APK 的 Blutter runtime 文件是 PIE executable，虽然扩展名为 `.so`，App 侧仍通过 `execve` 执行，不应改成 `System.loadLibrary()`。
+- `libcapstone.so`、ICU 三个共享库和 `libc++_shared.so` 必须与该版本 binary 一起进入 `nativeLibraryDir`。
+- CI 默认单版本包只保证该次输入的 Dart 版本可用；要提供历史全部版本，手动触发工作流并传入完整版本列表。
+- Actions artifact 是临时构建产物，不等同于 GitHub Release。正式发布应在真机样本验证、签名与许可审查后单独进行。
+
+详细步骤见 `CI_BUILD_AND_RELEASE.md`。

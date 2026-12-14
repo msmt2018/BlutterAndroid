@@ -25,10 +25,16 @@ static void init_dart(const uint8_t* vm_snapshot_data, const uint8_t* vm_snapsho
 	Dart_InitializeParams init_params;
 	memset(&init_params, 0, sizeof(init_params));
 	init_params.version = DART_INITIALIZE_PARAMS_CURRENT_VERSION;
-	// Dart 3.13: the VM snapshot is built into the runtime; Dart_InitializeParams no longer
-	// carries vm_snapshot_data/instructions. Silence unused-parameter warnings.
+#if defined(DART_VM_SNAPSHOT_IN_RUNTIME)
+	// Dart 3.13+: the VM snapshot is built into the runtime and these fields
+	// no longer exist in Dart_InitializeParams.
 	(void)vm_snapshot_data;
 	(void)vm_snapshot_instructions;
+#else
+	// Dart <= 3.12: the precompiled VM snapshot must be supplied by the embedder.
+	init_params.vm_snapshot_data = vm_snapshot_data;
+	init_params.vm_snapshot_instructions = vm_snapshot_instructions;
+#endif
 	init_params.start_kernel_isolate = false;
 	// other params are no needed if snapshot is not run
 	error = Dart_Initialize(&init_params);
